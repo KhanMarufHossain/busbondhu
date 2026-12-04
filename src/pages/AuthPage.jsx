@@ -94,10 +94,10 @@ export default function AuthPage({ mode }) {
         </aside>
 
         <div className="auth-panel">
-          <div className="auth-panel__topline">
+          {/* <div className="auth-panel__topline">
             <span className="auth-panel__mobile-brand"><BusFront size={18} aria-hidden="true" /> BusBondhu</span>
             <span className="auth-status"><span /> DEMO ACCOUNT</span>
-          </div>
+          </div> */}
           <div className="auth-heading">
             <p className="auth-kicker">{isRegister ? 'JOIN BUSBONDHU' : 'WELCOME BACK'}</p>
             <h2>{isRegister ? 'Create your account' : 'Sign in to continue'}</h2>
@@ -176,10 +176,10 @@ export default function AuthPage({ mode }) {
             </Link>
           </p>
 
-          <div className="auth-note">
+          {/* <div className="auth-note">
             <LockKeyhole size={15} aria-hidden="true" />
             <p>Prototype access only. Accounts are stored in this browser and are not secure for real-world use.</p>
-          </div>
+          </div> */}
         </div>
       </div>
     </section>
