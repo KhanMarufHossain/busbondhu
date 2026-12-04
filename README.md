@@ -2,7 +2,7 @@
 
 English-first Dhaka bus journey discovery frontend (CSE299 prototype).
 
-Frontend only — local demo data, no backend.
+Frontend only — local demo data, no backend. Sign-in and account creation are browser-local prototype features.
 
 ## Run
 
@@ -26,3 +26,10 @@ npm run dev
 4. Open a journey for timeline, last-mile notice, map, and report form
 
 All routes, geometry, distances and fares are illustrative demo fixtures.
+
+## Demo access
+
+The seeded account is **Maruf Hossain**. Its prototype password is stored in `src/user.js`.
+You can also create additional accounts from the sign-in screen; they are saved in this browser.
+This client-side demo is not real authentication: account data is stored locally and must not
+be used for real credentials or deployed as a security boundary.
