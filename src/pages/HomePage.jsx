@@ -1,10 +1,15 @@
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import PageContainer from '../components/layout/PageContainer.jsx'
 import JourneySearchForm from '../components/search/JourneySearchForm.jsx'
-import { getPlaceById } from '../services/placeSearchService.js'
+import { getPlaceById, loadPlaces } from '../services/placeSearchService.js'
 
 export default function HomePage() {
   const [searchParams] = useSearchParams()
+  const [, setPlacesLoaded] = useState(false)
+  useEffect(() => {
+    loadPlaces().then(() => setPlacesLoaded(true)).catch(() => {})
+  }, [])
   const initialOrigin = getPlaceById(searchParams.get('from'))
   const initialDestination = getPlaceById(searchParams.get('to'))
 
@@ -17,10 +22,8 @@ export default function HomePage() {
           mile.
         </h1>
         <p className="home-hero__lead">
-          Enter where you are and where you need to go. BusBondhu shows direct
-          and one-transfer demo journeys, where the bus portion ends, and a
-          suggested rickshaw, walking, or CNG option for the remaining
-          distance.
+          Enter two bus stops and BusBondhu will show the live routes, distance,
+          and fare information available from the API.
         </p>
       </section>
 
@@ -37,9 +40,8 @@ export default function HomePage() {
         style={{ marginTop: '1.5rem', maxWidth: '40rem' }}
       >
         <p>
-          <strong>Demo data.</strong> Sample places, routes, geometry and fares
-          are illustrative for this frontend prototype — not verified service
-          information.
+          <strong>Live API data.</strong> Stop, route, geometry, and fare data
+          are loaded from the BusBondhu backend.
         </p>
       </div>
     </PageContainer>

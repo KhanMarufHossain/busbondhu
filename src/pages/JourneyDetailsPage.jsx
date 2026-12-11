@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router'
 import { Flag, ArrowLeft } from 'lucide-react'
 import FareConfidenceBadge from '../components/journeys/FareConfidenceBadge.jsx'
@@ -22,14 +22,37 @@ export default function JourneyDetailsPage() {
   const { journeyId } = useParams()
   const navigate = useNavigate()
   const [reportOpen, setReportOpen] = useState(false)
-  const journey = getJourneyById(journeyId)
+  const [journey, setJourney] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getJourneyById(journeyId)
+      .then((nextJourney) => {
+        if (active) setJourney(nextJourney)
+      })
+      .catch(() => {
+        if (active) setError('This journey could not be loaded from the BusBondhu API.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [journeyId])
+
+  if (loading) {
+    return <PageContainer narrow><div className="empty-state"><p>Loading journey...</p></div></PageContainer>
+  }
 
   if (!journey) {
     return (
       <PageContainer narrow>
         <h1 className="page-title">Journey not found</h1>
         <div className="empty-state">
-          <p>This demo journey id is not in the local dataset.</p>
+          <p>{error || 'This journey is no longer available from the API.'}</p>
           <Link className="btn btn--primary" to="/">
             Back to search
           </Link>
@@ -118,9 +141,9 @@ export default function JourneyDetailsPage() {
 
           <div className="demo-banner">
             <p>
-              <strong>Demo disclaimer.</strong>{' '}
+              <strong>API data note.</strong>{' '}
               {journey.disclaimer ||
-                'Illustrative route and fare data for frontend demonstration.'}
+                'Route and fare information is supplied by the BusBondhu API.'}
             </p>
           </div>
 

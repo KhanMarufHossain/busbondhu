@@ -1,7 +1,39 @@
-import { demoPlaces, demoPlacesById } from '../data/demoPlaces.js'
+import { fetchStops } from './busBondhuApi.js'
 import { normalizeSearchText } from '../utils/formatters.js'
 
 const SUGGESTION_LIMIT = 5
+let places = []
+let placesById = {}
+let loadPromise
+
+function normalizeStop(stop) {
+  return {
+    id: String(stop.id),
+    displayName: stop.name_en,
+    nativeName: stop.name_bn,
+    aliases: [stop.name_en, stop.name_bn, stop.area].filter(Boolean),
+    area: stop.area,
+    type: 'bus-stop',
+    coordinates: [stop.latitude, stop.longitude],
+    isVerified: stop.is_verified,
+  }
+}
+
+export function loadPlaces() {
+  if (!loadPromise) {
+    loadPromise = fetchStops()
+      .then((stops) => {
+        places = stops.map(normalizeStop)
+        placesById = Object.fromEntries(places.map((place) => [place.id, place]))
+        return places
+      })
+      .catch((error) => {
+        loadPromise = undefined
+        throw error
+      })
+  }
+  return loadPromise
+}
 
 function scorePlace(place, query) {
   const name = normalizeSearchText(place.displayName)
@@ -17,13 +49,14 @@ function scorePlace(place, query) {
 }
 
 /**
- * Local place search. Later replace with a backend place-search endpoint.
+ * Search the stop list loaded from the API. The API exposes no search endpoint,
+ * so filtering stays local after the single /stops request.
  */
 export function searchPlaces(rawQuery) {
   const query = normalizeSearchText(rawQuery)
   if (!query) return []
 
-  return demoPlaces
+  return places
     .map((place) => ({ place, score: scorePlace(place, query) }))
     .filter((entry) => entry.score > 0)
     .sort((a, b) => {
@@ -35,13 +68,13 @@ export function searchPlaces(rawQuery) {
 }
 
 export function getPlaceById(placeId) {
-  return demoPlacesById[placeId] ?? null
+  return placesById[String(placeId)] ?? null
 }
 
 export function getPlacesByIds(placeIds) {
   return placeIds.map((id) => getPlaceById(id)).filter(Boolean)
 }
 
-export function listDemoPlaces() {
-  return demoPlaces
+export function listPlaces() {
+  return places
 }

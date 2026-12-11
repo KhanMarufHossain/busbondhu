@@ -14,8 +14,8 @@ export default function LastMileNotice({
     return (
       <div className="demo-banner" role="note">
         <p>
-          <strong>Bus reaches destination.</strong> This demo journey shows the
-          bus covering the full supplied route to the destination.
+          <strong>Bus reaches destination.</strong> The API reports the bus
+          covering the full route to the destination.
         </p>
       </div>
     )
@@ -41,7 +41,7 @@ export default function LastMileNotice({
         <p>Estimated last-mile fare: none (walking).</p>
       ) : null}
       <p style={{ fontSize: '0.8rem' }}>
-        Suggested and estimated only — illustrative demo data, not guaranteed.
+        Route and fare information is supplied by the BusBondhu API.
       </p>
     </aside>
   )

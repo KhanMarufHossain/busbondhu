@@ -12,7 +12,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import { mapConfig } from '../../config/mapConfig.js'
-import { demoPlacesById } from '../../data/demoPlaces.js'
+import { getPlaceById, listPlaces } from '../../services/placeSearchService.js'
 import {
   getAllGeometry,
   getHandoffPoints,
@@ -68,8 +68,9 @@ function FitBounds({ positions }) {
 }
 
 export default function JourneyMap({ journey }) {
-  const origin = demoPlacesById[journey.originId]
-  const destination = demoPlacesById[journey.destinationId]
+  const placesById = Object.fromEntries(listPlaces().map((place) => [place.id, place]))
+  const origin = getPlaceById(journey.originId)
+  const destination = getPlaceById(journey.destinationId)
   const geometryAvailable = hasGeometry(journey)
 
   const busLines = useMemo(
@@ -89,8 +90,8 @@ export default function JourneyMap({ journey }) {
   )
 
   const handoffs = useMemo(
-    () => getHandoffPoints(journey, demoPlacesById),
-    [journey],
+    () => getHandoffPoints(journey, placesById),
+    [journey, placesById],
   )
 
   const allPositions = useMemo(() => getAllGeometry(journey), [journey])
@@ -100,7 +101,7 @@ export default function JourneyMap({ journey }) {
       <section className="journey-map" aria-label="Journey map">
         <div className="journey-map__fallback">
           <p>
-            Map geometry is not available for this demo journey. Route path
+            Map geometry is not available for this journey. Route path
             cannot be drawn without supplied coordinates.
           </p>
         </div>
@@ -180,8 +181,8 @@ export default function JourneyMap({ journey }) {
         className="field__hint"
         style={{ padding: '0.5rem 1rem 0.75rem', margin: 0 }}
       >
-        Demo geometry is illustrative — not a verified road or bus path. Map
-        tiles: {mapConfig.attributionText}.
+        Route geometry is supplied by the BusBondhu API. Map tiles:{' '}
+        {mapConfig.attributionText}.
       </p>
     </section>
   )

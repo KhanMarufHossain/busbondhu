@@ -1,5 +1,5 @@
-import { useId, useMemo, useRef, useState } from 'react'
-import { searchPlaces } from '../../services/placeSearchService.js'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { loadPlaces, searchPlaces } from '../../services/placeSearchService.js'
 import LocationSuggestion from './LocationSuggestion.jsx'
 
 export default function LocationAutocomplete({
@@ -17,16 +17,29 @@ export default function LocationAutocomplete({
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [touched, setTouched] = useState(false)
+  const [placesLoaded, setPlacesLoaded] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    loadPlaces().then(() => {
+      if (active) setPlacesLoaded(true)
+    }).catch(() => {
+      if (active) setPlacesLoaded(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const query = draft ?? selectedPlace?.displayName ?? ''
 
   const suggestions = useMemo(() => {
-    if (!open) return []
+    if (!open || !placesLoaded) return []
     if (selectedPlace && query === selectedPlace.displayName && draft == null) {
       return []
     }
     return searchPlaces(query)
-  }, [open, query, selectedPlace, draft])
+  }, [open, query, selectedPlace, draft, placesLoaded])
 
   function commitPlace(place) {
     onSelect(place)

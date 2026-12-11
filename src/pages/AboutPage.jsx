@@ -11,9 +11,8 @@ export default function AboutPage() {
           remaining distance.
         </p>
         <p>
-          This build is a frontend-only prototype. Places, routes, map geometry
-          and fares come from local demo data and are illustrative, not
-          verified.
+          Places, routes, map geometry and fares are loaded from the BusBondhu
+          API. Availability and fare confidence follow the backend response.
         </p>
         <p>
           It is not a live bus tracker, ride-hailing app, or traffic prediction

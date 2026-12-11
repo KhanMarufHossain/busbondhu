@@ -42,7 +42,7 @@ export default function JourneyCard({ journey }) {
             {formatLastMileMode(lastMile.mode)}
           </span>
         ) : (
-          <span>Bus reaches destination (demo)</span>
+          <span>Bus reaches destination</span>
         )}
         {fareLabel ? <span>Fare: {fareLabel}</span> : null}
         <FareConfidenceBadge confidence={journey.totalFare?.confidence} />

@@ -3,9 +3,9 @@ export default function AppFooter() {
     <footer className="app-footer">
       <div className="app-footer__inner">
         <p>
-          BusBondhu prototype — sample route and fare data for demonstration.
+          BusBondhu — public bus route and fare discovery.
         </p>
-        <p>Not a live tracker. Demo data is illustrative only.</p>
+        <p>Not a live tracker. Route availability can change.</p>
       </div>
     </footer>
   )

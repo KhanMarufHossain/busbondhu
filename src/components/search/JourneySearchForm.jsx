@@ -5,16 +5,16 @@ import { getPlaceById } from '../../services/placeSearchService.js'
 import LocationAutocomplete from './LocationAutocomplete.jsx'
 
 const EXAMPLE_SEARCHES = [
-  { originId: 'mirpur-10', destinationId: 'nsu', label: 'Mirpur 10 → NSU' },
+  { originId: '1', destinationId: '4', label: 'Mirpur 10 → Farmgate' },
   {
-    originId: 'farmgate',
-    destinationId: 'nsu',
-    label: 'Farmgate → NSU',
+    originId: '1',
+    destinationId: '8',
+    label: 'Mirpur 10 → Motijheel',
   },
   {
-    originId: 'mohakhali',
-    destinationId: 'jamuna-future-park',
-    label: 'Mohakhali → JFP',
+    originId: '3',
+    destinationId: '4',
+    label: 'Agargaon → Farmgate',
   },
 ]
 
@@ -123,7 +123,7 @@ export default function JourneySearchForm({
 
       <div>
         <p className="field__hint" style={{ marginBottom: '0.5rem' }}>
-          Try a demo search:
+          Try a common search:
         </p>
         <div className="search-chips">
           {EXAMPLE_SEARCHES.map((example) => (
