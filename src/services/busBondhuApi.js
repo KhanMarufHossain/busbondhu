@@ -1,5 +1,5 @@
 const API_ROOT = (import.meta.env.VITE_BUS_BONDHU_API_URL ||
-  'https://c8817rv5-8000.asse.devtunnels.ms').replace(/\/$/, '')
+  'https://walks-phoenix-administered-made.trycloudflare.com').replace(/\/$/, '')
 
 async function request(path) {
   const response = await fetch(`${API_ROOT}${path}`)
@@ -9,7 +9,7 @@ async function request(path) {
   return response.json()
 }
 
-export function getApiRoot() {
+export function getApiRoot() {  
   return API_ROOT
 }
 
