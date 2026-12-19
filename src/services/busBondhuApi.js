@@ -1,5 +1,5 @@
 const API_ROOT = (import.meta.env.VITE_BUS_BONDHU_API_URL ||
-  'https://walks-phoenix-administered-made.trycloudflare.com').replace(/\/$/, '')
+  'https://exercise-cumulative-northern-switches.trycloudflare.com').replace(/\/$/, '')
 
 async function request(path) {
   const response = await fetch(`${API_ROOT}${path}`)

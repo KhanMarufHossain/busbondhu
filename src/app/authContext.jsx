@@ -1,35 +1,56 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AuthContext } from './authContextValue.js'
 import {
-  createAccount,
   getCurrentUser,
+  registerAccount,
   signIn,
   signOut,
 } from '../services/authService.js'
 
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(getCurrentUser)
+  const [user, setUser] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [authError, setAuthError] = useState('')
 
-  function login(name, password) {
-    const nextUser = signIn(name, password)
-    if (!nextUser) return false
+  useEffect(() => {
+    let active = true
+    getCurrentUser()
+      .then((currentUser) => {
+        if (active) setUser(currentUser)
+      })
+      .catch((error) => {
+        if (active) setAuthError(error.message)
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function login(username, password) {
+    setAuthError('')
+    const nextUser = await signIn(username, password)
     setUser(nextUser)
-    return true
+    return nextUser
   }
 
-  function register(name, password) {
-    const result = createAccount(name, password)
-    if (result.user) setUser(result.user)
-    return result
+  async function register(username, email, password) {
+    setAuthError('')
+    await registerAccount(username, email, password)
+    return login(username, password)
   }
 
   function logout() {
     signOut()
     setUser(null)
+    setAuthError('')
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, authError, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

@@ -8,8 +8,12 @@ import NotFoundPage from '../pages/NotFoundPage.jsx'
 import ResultsPage from '../pages/ResultsPage.jsx'
 
 function RequireAuth({ children }) {
-  const { user } = useAuth()
+  const { user, isLoading } = useAuth()
   const location = useLocation()
+
+  if (isLoading) {
+    return <div className="empty-state" role="status">Checking your session...</div>
+  }
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />

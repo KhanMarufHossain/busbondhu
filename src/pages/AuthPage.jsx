@@ -1,18 +1,20 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { BusFront, Eye, EyeOff, LockKeyhole, MapPin, ShieldCheck } from 'lucide-react'
+import { BusFront, Eye, EyeOff, MapPin, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../app/useAuth.js'
 
 export default function AuthPage({ mode }) {
   const isRegister = mode === 'register'
-  const { user, login, register } = useAuth()
+  const { user, isLoading, authError, login, register } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  const [name, setName] = useState('')
+  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const returnTo = location.state?.from
     ? `${location.state.from.pathname}${location.state.from.search ?? ''}${location.state.from.hash ?? ''}`
@@ -20,16 +22,20 @@ export default function AuthPage({ mode }) {
 
   if (user) return <Navigate to={returnTo} replace />
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     setError('')
 
-    if (!name.trim() || !password) {
-      setError('Enter your name and password to continue.')
+    if (!username.trim() || !password) {
+      setError('Enter your username and password to continue.')
       return
     }
 
     if (isRegister) {
+      if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('Enter a valid email address.')
+        return
+      }
       if (password.length < 8) {
         setError('Choose a password with at least 8 characters.')
         return
@@ -39,21 +45,21 @@ export default function AuthPage({ mode }) {
         return
       }
 
-      const result = register(name, password)
-      if (result.error === 'name-taken') {
-        setError('An account with that name already exists. Try signing in instead.')
-        return
-      }
-      if (result.error) {
-        setError('Check your details and try again.')
-        return
-      }
-    } else if (!login(name, password)) {
-      setError('That name and password do not match an account.')
-      return
     }
 
-    navigate(returnTo, { replace: true })
+    setIsSubmitting(true)
+    try {
+      if (isRegister) {
+        await register(username.trim(), email.trim(), password)
+      } else {
+        await login(username.trim(), password)
+      }
+      navigate(returnTo, { replace: true })
+    } catch (requestError) {
+      setError(requestError.message || 'Authentication failed. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -94,10 +100,6 @@ export default function AuthPage({ mode }) {
         </aside>
 
         <div className="auth-panel">
-          {/* <div className="auth-panel__topline">
-            <span className="auth-panel__mobile-brand"><BusFront size={18} aria-hidden="true" /> BusBondhu</span>
-            <span className="auth-status"><span /> DEMO ACCOUNT</span>
-          </div> */}
           <div className="auth-heading">
             <p className="auth-kicker">{isRegister ? 'JOIN BUSBONDHU' : 'WELCOME BACK'}</p>
             <h2>{isRegister ? 'Create your account' : 'Sign in to continue'}</h2>
@@ -105,20 +107,36 @@ export default function AuthPage({ mode }) {
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
-            <label className="auth-field" htmlFor="auth-name">
-              <span className="auth-field__label">Full name</span>
+            <label className="auth-field" htmlFor="auth-username">
+              <span className="auth-field__label">Username</span>
               <input
-                id="auth-name"
+                id="auth-username"
                 className="input auth-input"
                 type="text"
-                autoComplete="name"
-                autoCapitalize="words"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Your name"
+                autoComplete="username"
+                autoCapitalize="none"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="Your username"
                 required
               />
             </label>
+
+            {isRegister ? (
+              <label className="auth-field" htmlFor="auth-email">
+                <span className="auth-field__label">Email</span>
+                <input
+                  id="auth-email"
+                  className="input auth-input"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  required
+                />
+              </label>
+            ) : null}
 
             <label className="auth-field" htmlFor="auth-password">
               <span className="auth-field__label">Password</span>
@@ -161,10 +179,22 @@ export default function AuthPage({ mode }) {
               </label>
             ) : null}
 
-            {error ? <p className="auth-error" role="alert">{error}</p> : null}
+            {error || authError ? (
+              <p className="auth-error" role="alert">{error || authError}</p>
+            ) : null}
 
-            <button type="submit" className="btn btn--primary btn--full auth-submit">
-              <span>{isRegister ? 'Create account' : 'Sign in'}</span>
+            <button
+              type="submit"
+              className="btn btn--primary btn--full auth-submit"
+              disabled={isLoading || isSubmitting}
+            >
+              <span>
+                {isSubmitting
+                  ? 'Please wait...'
+                  : isRegister
+                    ? 'Create account'
+                    : 'Sign in'}
+              </span>
               <span aria-hidden="true">&#8594;</span>
             </button>
           </form>
@@ -176,10 +206,6 @@ export default function AuthPage({ mode }) {
             </Link>
           </p>
 
-          {/* <div className="auth-note">
-            <LockKeyhole size={15} aria-hidden="true" />
-            <p>Prototype access only. Accounts are stored in this browser and are not secure for real-world use.</p>
-          </div> */}
         </div>
       </div>
     </section>
