@@ -7,6 +7,7 @@ export function getLastMileLegs(journey) {
 }
 
 export function getTransferCount(journey) {
+  if (Number.isInteger(journey?.transfers)) return journey.transfers
   if (journey?.journeyType === 'one-transfer') return 1
   if (journey?.journeyType === 'direct') return 0
   const busLegs = getBusLegs(journey)
@@ -47,21 +48,24 @@ export function getHandoffPoints(journey, placesById) {
     const next = legs[i + 1]
     if (!next) continue
 
-    const isBusTransfer = leg.type === 'bus' && next.type === 'bus'
+    const isBusTransfer =
+      leg.type === 'bus' && (next.type === 'bus' || next.type === 'transfer')
     const isLastMileHandoff = leg.type === 'bus' && next.type === 'last-mile'
+    const walkTransferHandoff = leg.type === 'transfer' && next.type === 'bus'
 
-    if (isBusTransfer || isLastMileHandoff) {
-      const place = placesById?.[leg.toPlaceId]
+    if (isBusTransfer || isLastMileHandoff || walkTransferHandoff) {
+      const placeId = leg.toPlaceId
+      const place = placesById?.[placeId]
       const coords =
         place?.coordinates ??
         leg.geometry?.[leg.geometry.length - 1] ??
         next.geometry?.[0]
 
-      if (coords) {
+      if (coords && !points.some((point) => point.placeId === placeId)) {
         points.push({
           id: `${leg.id}-handoff`,
           kind: isBusTransfer ? 'transfer' : 'handoff',
-          placeId: leg.toPlaceId,
+          placeId,
           placeName: place?.displayName ?? 'Interchange',
           coordinates: coords,
         })
@@ -86,6 +90,8 @@ export function buildJourneySequence(journey) {
       parts.push(leg.routeName || 'Bus')
     } else if (leg.type === 'last-mile') {
       parts.push(modeLabels[leg.mode] ?? leg.mode ?? 'Last mile')
+    } else if (leg.type === 'transfer') {
+      parts.push('Walk to transfer')
     }
   })
 

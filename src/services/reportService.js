@@ -1,20 +1,20 @@
-/**
- * Simulated local report submission. Later replace with a backend endpoint.
- * No data leaves the browser in this prototype.
- */
-export async function submitJourneyReport(report) {
-  await new Promise((resolve) => setTimeout(resolve, 450))
+import { submitIssueReport } from './busBondhuApi.js'
 
-  return {
-    ok: true,
-    demoOnly: true,
-    recordedAt: new Date().toISOString(),
-    report: {
-      ...report,
-    },
-    message: 'Thanks. Your report has been recorded in this prototype.',
-    disclaimer: 'Demo only — this report is not sent to a live server.',
-  }
+export function submitJourneyReport(report) {
+  return submitIssueReport({
+    journey_reference: report.journeyId,
+    route_id: report.routeId ? Number(report.routeId) : null,
+    fare_record_id:
+      report.issueType === 'incorrect-fare' && report.fareRecordId
+        ? Number(report.fareRecordId)
+        : null,
+    claimed_fare_bdt:
+      report.issueType === 'incorrect-fare' && report.claimedFare
+        ? Number(report.claimedFare)
+        : null,
+    issue_type: report.issueType,
+    description: report.description || null,
+  })
 }
 
 export const REPORT_ISSUE_TYPES = [

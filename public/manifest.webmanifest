@@ -1,0 +1,18 @@
+{
+  "name": "BusBondhu — Dhaka Bus Journey Discovery",
+  "short_name": "BusBondhu",
+  "description": "Find Dhaka bus journeys, transfers, fares, and last-mile options.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/busbondhu-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

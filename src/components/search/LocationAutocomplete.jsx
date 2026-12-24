@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { loadPlaces, searchPlaces } from '../../services/placeSearchService.js'
 import LocationSuggestion from './LocationSuggestion.jsx'
+import { useLanguage } from '../../app/useLanguage.js'
 
 export default function LocationAutocomplete({
   id,
@@ -9,15 +10,19 @@ export default function LocationAutocomplete({
   onSelect,
   onClear,
   error,
-  placeholder = 'Search a place',
+  placeholder,
 }) {
   const listboxId = useId()
+  const { t } = useLanguage()
   const inputRef = useRef(null)
   const [draft, setDraft] = useState(null)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [touched, setTouched] = useState(false)
   const [placesLoaded, setPlacesLoaded] = useState(false)
+  const [suggestions, setSuggestions] = useState([])
+  const [suggestionError, setSuggestionError] = useState('')
+  const [pendingPlace, setPendingPlace] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -32,17 +37,40 @@ export default function LocationAutocomplete({
   }, [])
 
   const query = draft ?? selectedPlace?.displayName ?? ''
+  const canSearch =
+    open &&
+    placesLoaded &&
+    Boolean(query.trim()) &&
+    !(selectedPlace && query === selectedPlace.displayName && draft == null)
 
-  const suggestions = useMemo(() => {
-    if (!open || !placesLoaded) return []
-    if (selectedPlace && query === selectedPlace.displayName && draft == null) {
-      return []
+  useEffect(() => {
+    if (!canSearch) return undefined
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      setSuggestionError('')
+      searchPlaces(query, { signal: controller.signal })
+        .then((matches) => setSuggestions(matches))
+        .catch((requestError) => {
+          if (requestError.name !== 'AbortError') {
+            setSuggestionError(requestError.message)
+          }
+        })
+    }, 180)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
     }
-    return searchPlaces(query)
-  }, [open, query, selectedPlace, draft, placesLoaded])
+  }, [canSearch, query])
 
   function commitPlace(place) {
+    if (place.needsConfirmation) {
+      setPendingPlace(place)
+      setOpen(false)
+      return
+    }
     onSelect(place)
+    setPendingPlace(null)
     setDraft(null)
     setOpen(false)
     setActiveIndex(-1)
@@ -51,8 +79,10 @@ export default function LocationAutocomplete({
   function handleChange(event) {
     const next = event.target.value
     setDraft(next)
+    setPendingPlace(null)
     setOpen(true)
     setActiveIndex(-1)
+    setSuggestionError('')
     if (selectedPlace) onClear()
   }
 
@@ -85,7 +115,7 @@ export default function LocationAutocomplete({
   }
 
   const showNoMatch =
-    open &&
+    canSearch &&
     touched &&
     query.trim().length > 0 &&
     !selectedPlace &&
@@ -110,7 +140,7 @@ export default function LocationAutocomplete({
         aria-activedescendant={activeDescendant}
         aria-invalid={error ? 'true' : 'false'}
         autoComplete="off"
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('searchPlaceholder')}
         value={query}
         onChange={handleChange}
         onFocus={() => {
@@ -126,8 +156,44 @@ export default function LocationAutocomplete({
         onKeyDown={handleKeyDown}
       />
       {error ? <p className="field__error">{error}</p> : null}
+      {pendingPlace ? (
+        <div className="success-box" role="group" aria-label={t('confirmStop')}>
+          <p>
+            {t('confirmStop')}: <strong>{pendingPlace.displayName}</strong>
+            {pendingPlace.nativeName ? ` · ${pendingPlace.nativeName}` : ''}
+          </p>
+          <div className="row-actions">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => {
+                onSelect(pendingPlace)
+                setPendingPlace(null)
+                setDraft(null)
+                setActiveIndex(-1)
+              }}
+            >
+              {t('confirmStop')}
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => {
+                setPendingPlace(null)
+                setOpen(true)
+                inputRef.current?.focus()
+              }}
+            >
+              {t('chooseDifferentStop')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {canSearch && suggestionError ? (
+        <p className="field__error" role="alert">{suggestionError}</p>
+      ) : null}
 
-      {open && suggestions.length > 0 ? (
+      {canSearch && suggestions.length > 0 ? (
         <ul className="autocomplete__list" id={listboxId} role="listbox">
           {suggestions.map((place, index) => (
             <LocationSuggestion
@@ -143,7 +209,7 @@ export default function LocationAutocomplete({
 
       {showNoMatch ? (
         <div className="autocomplete__list" role="status">
-          <p className="autocomplete__empty">No matching places</p>
+          <p className="autocomplete__empty">{t('noMatch')}</p>
         </div>
       ) : null}
     </div>

@@ -9,13 +9,16 @@ export default function LastMileNotice({
   remainingDistanceKm,
   totalDistanceKm,
   lastMileLeg,
+  demoMode = false,
 }) {
   if (!lastMileLeg || !remainingDistanceKm) {
     return (
       <div className="demo-banner" role="note">
         <p>
-          <strong>Bus reaches destination.</strong> The API reports the bus
-          covering the full route to the destination.
+          <strong>Bus reaches destination.</strong>{' '}
+          {demoMode
+            ? 'This sample journey shows the bus covering the full route.'
+            : 'The API reports the bus covering the full route to the destination.'}
         </p>
       </div>
     )
@@ -41,7 +44,9 @@ export default function LastMileNotice({
         <p>Estimated last-mile fare: none (walking).</p>
       ) : null}
       <p style={{ fontSize: '0.8rem' }}>
-        Route and fare information is supplied by the BusBondhu API.
+        {demoMode
+          ? 'Illustrative presentation data; not verified.'
+          : 'Route and fare information is supplied by the BusBondhu API.'}
       </p>
     </aside>
   )

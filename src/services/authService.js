@@ -1,6 +1,8 @@
 import { getApiRoot } from './busBondhuApi.js'
+import { DEMO_MODE } from '../app/demoMode.js'
 
 const TOKEN_KEY = 'busbondhu.auth.token'
+const DEMO_USER_KEY = 'busbondhu.auth.demo-user'
 
 async function request(path, { method = 'GET', body, token } = {}) {
   const headers = { Accept: 'application/json' }
@@ -61,17 +63,44 @@ function normalizeUser(data) {
     name: username,
     email: typeof profile.email === 'string' ? profile.email : '',
     role: typeof profile.role === 'string' ? profile.role : '',
+    reputationScore: Number.isFinite(Number(profile.reputation_score))
+      ? Number(profile.reputation_score)
+      : 0,
   }
 }
 
-export function registerAccount(username, email, password) {
-  return request('/auth/register', {
+export async function registerAccount(username, email, password, role = 'passenger') {
+  if (DEMO_MODE) {
+    const user = {
+      id: `demo-${Date.now()}`,
+      name: username,
+      email,
+      role,
+      reputationScore: 0,
+    }
+    localStorage.setItem(DEMO_USER_KEY, JSON.stringify(user))
+    return user
+  }
+  const data = await request('/auth/register', {
     method: 'POST',
-    body: { username, email, password },
+    body: { username, email, password, role },
   })
+  const token = data?.access_token
+  if (typeof token !== 'string' || !token.trim()) {
+    throw new Error('The BusBondhu API did not return an access token.')
+  }
+  localStorage.setItem(TOKEN_KEY, token)
+  return normalizeUser(data)
 }
 
 export async function signIn(username, password) {
+  if (DEMO_MODE) {
+    const user = JSON.parse(localStorage.getItem(DEMO_USER_KEY) || 'null')
+    if (!user || user.name.toLowerCase() !== username.trim().toLowerCase()) {
+      throw new Error('Create a local demo account first.')
+    }
+    return user
+  }
   const body = new URLSearchParams({
     grant_type: 'password',
     username,
@@ -89,6 +118,14 @@ export async function signIn(username, password) {
 }
 
 export async function getCurrentUser() {
+  if (DEMO_MODE) {
+    try {
+      return JSON.parse(localStorage.getItem(DEMO_USER_KEY) || 'null')
+    } catch (error) {
+      localStorage.removeItem(DEMO_USER_KEY)
+      throw new Error('Saved demo account data could not be read.', { cause: error })
+    }
+  }
   const token = localStorage.getItem(TOKEN_KEY)
   if (!token) return null
 
@@ -105,4 +142,5 @@ export async function getCurrentUser() {
 
 export function signOut() {
   localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(DEMO_USER_KEY)
 }

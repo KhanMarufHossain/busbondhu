@@ -1,44 +1,44 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ArrowDownUp, Search } from 'lucide-react'
+import { ArrowDownUp, MapPin, Search } from 'lucide-react'
 import { getPlaceById } from '../../services/placeSearchService.js'
 import LocationAutocomplete from './LocationAutocomplete.jsx'
+import DestinationMapPicker from '../map/DestinationMapPicker.jsx'
+import { useLanguage } from '../../app/useLanguage.js'
+import { DEMO_MODE } from '../../app/demoMode.js'
 
-const EXAMPLE_SEARCHES = [
-  { originId: '1', destinationId: '4', label: 'Mirpur 10 → Farmgate' },
-  {
-    originId: '1',
-    destinationId: '8',
-    label: 'Mirpur 10 → Motijheel',
-  },
-  {
-    originId: '3',
-    destinationId: '4',
-    label: 'Agargaon → Farmgate',
-  },
-]
+const EXAMPLE_SEARCHES = DEMO_MODE
+  ? [
+      { originId: 'mirpur-10', destinationId: 'farmgate', label: 'Mirpur 10 → Farmgate' },
+      { originId: 'mirpur-10', destinationId: 'nsu', label: 'Mirpur 10 → NSU' },
+      { originId: 'farmgate', destinationId: 'nsu', label: 'Farmgate → NSU' },
+      { originId: 'mirpur-10', destinationId: 'motijheel', label: 'Mirpur 10 → Motijheel' },
+    ]
+  : [
+      { originId: '1', destinationId: '4', label: 'Mirpur 10 → Farmgate' },
+      { originId: '1', destinationId: '9', label: 'Mirpur 10 → Motijheel' },
+      { originId: '3', destinationId: '4', label: 'Shewrapara → Farmgate' },
+    ]
 
 export default function JourneySearchForm({
   initialOrigin = null,
   initialDestination = null,
 }) {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const [origin, setOrigin] = useState(initialOrigin)
   const [destination, setDestination] = useState(initialDestination)
   const [errors, setErrors] = useState({})
+  const [mapPickerOpen, setMapPickerOpen] = useState(false)
 
   function validate(nextOrigin = origin, nextDestination = destination) {
     const nextErrors = {}
-    if (!nextOrigin) nextErrors.origin = 'Select a starting place from suggestions.'
+    if (!nextOrigin) nextErrors.origin = t('searchOrigin')
     if (!nextDestination) {
-      nextErrors.destination = 'Select a destination from suggestions.'
+      nextErrors.destination = t('searchDestination')
     }
-    if (
-      nextOrigin &&
-      nextDestination &&
-      nextOrigin.id === nextDestination.id
-    ) {
-      nextErrors.destination = 'Origin and destination must be different.'
+    if (nextOrigin && nextDestination?.id && nextOrigin.id === nextDestination.id) {
+      nextErrors.destination = t('sameStops')
     }
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
@@ -54,10 +54,13 @@ export default function JourneySearchForm({
     event.preventDefault()
     if (!validate()) return
 
-    const params = new URLSearchParams({
-      from: origin.id,
-      to: destination.id,
-    })
+    const params = new URLSearchParams({ from: origin.id })
+    if (destination.id) {
+      params.set('to', destination.id)
+    } else {
+      params.set('toLat', String(destination.coordinates[0]))
+      params.set('toLng', String(destination.coordinates[1]))
+    }
     navigate(`/results?${params.toString()}`)
   }
 
@@ -74,7 +77,7 @@ export default function JourneySearchForm({
       <div className="search-form__fields">
         <LocationAutocomplete
           id="origin-input"
-          label="From"
+          label={t('searchFrom')}
           selectedPlace={origin}
           onSelect={(place) => {
             setOrigin(place)
@@ -82,7 +85,7 @@ export default function JourneySearchForm({
           }}
           onClear={() => setOrigin(null)}
           error={errors.origin}
-          placeholder="e.g. Mirpur 10, mirpur dosh"
+          placeholder={`${t('searchPlaceholder')} · Mirpur 10`}
         />
 
         <div className="search-form__swap-row">
@@ -90,8 +93,9 @@ export default function JourneySearchForm({
             type="button"
             className="btn btn--secondary btn--icon"
             onClick={handleSwap}
-            aria-label="Swap origin and destination"
-            title="Swap origin and destination"
+            disabled={!origin?.id || !destination?.id}
+            aria-label={t('swap')}
+            title={t('swap')}
           >
             <ArrowDownUp size={18} aria-hidden="true" />
           </button>
@@ -99,7 +103,7 @@ export default function JourneySearchForm({
 
         <LocationAutocomplete
           id="destination-input"
-          label="To"
+          label={t('searchTo')}
           selectedPlace={destination}
           onSelect={(place) => {
             setDestination(place)
@@ -107,23 +111,31 @@ export default function JourneySearchForm({
           }}
           onClear={() => setDestination(null)}
           error={errors.destination}
-          placeholder="e.g. NSU, north south university"
+          placeholder={`${t('searchPlaceholder')} · Motijheel`}
         />
+        <button
+          type="button"
+          className="btn btn--secondary destination-picker__trigger"
+          onClick={() => setMapPickerOpen(true)}
+        >
+          <MapPin size={16} aria-hidden="true" />
+          {t('chooseMap')}
+        </button>
       </div>
 
       <div className="search-form__actions">
         <button type="submit" className="btn btn--primary">
           <Search size={16} aria-hidden="true" />
-          Find journeys
+          {t('findJourneys')}
         </button>
         <p className="field__hint">
-          Prototype route and fare data may be illustrative.
+          {t('searchDataDisclaimer')}
         </p>
       </div>
 
       <div>
         <p className="field__hint" style={{ marginBottom: '0.5rem' }}>
-          Try a common search:
+          {t('trySearch')}
         </p>
         <div className="search-chips">
           {EXAMPLE_SEARCHES.map((example) => (
@@ -138,6 +150,21 @@ export default function JourneySearchForm({
           ))}
         </div>
       </div>
+      <DestinationMapPicker
+        open={mapPickerOpen}
+        onClose={() => setMapPickerOpen(false)}
+        onSelect={(coordinates) => {
+          setDestination({
+            id: null,
+            displayName: 'Pinned destination',
+            nativeName: 'নির্বাচিত গন্তব্য',
+            area: 'Map pin',
+            coordinates,
+            type: 'custom-location',
+          })
+          setErrors((previous) => ({ ...previous, destination: undefined }))
+        }}
+      />
     </form>
   )
 }

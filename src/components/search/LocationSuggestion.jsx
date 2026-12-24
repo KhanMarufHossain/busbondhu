@@ -17,7 +17,10 @@ export default function LocationSuggestion({
       >
         <span className="autocomplete__option-name">{place.displayName}</span>
         <span className="autocomplete__option-meta">
-          {[place.area, place.type].filter(Boolean).join(' · ')}
+          {[place.nativeName, place.area, place.type]
+            .filter(Boolean)
+            .join(' · ')}
+          {place.needsConfirmation ? ' · Confirm this stop' : ''}
         </span>
       </button>
     </li>

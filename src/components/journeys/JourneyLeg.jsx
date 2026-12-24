@@ -6,9 +6,17 @@ import {
 } from '../../utils/formatters.js'
 import FareConfidenceBadge from './FareConfidenceBadge.jsx'
 
-export default function JourneyLeg({ leg, isFinalArrival = false }) {
-  const fromPlace = getPlaceById(leg.fromPlaceId)
-  const toPlace = getPlaceById(leg.toPlaceId)
+export default function JourneyLeg({
+  leg,
+  destinationPlace,
+  isFinalArrival = false,
+}) {
+  const fromPlace =
+    getPlaceById(leg.fromPlaceId) ??
+    (leg.fromPlaceId === 'destination' ? destinationPlace : null)
+  const toPlace =
+    getPlaceById(leg.toPlaceId) ??
+    (leg.toPlaceId === 'destination' ? destinationPlace : null)
 
   if (leg.type === 'bus') {
     return (
@@ -35,6 +43,33 @@ export default function JourneyLeg({ leg, isFinalArrival = false }) {
           {leg.instruction ? (
             <p className="timeline__meta">{leg.instruction}</p>
           ) : null}
+          {leg.hasWomenSeat ? (
+            <p className="timeline__meta">Women-reserved seating reported</p>
+          ) : null}
+          {leg.busIdentificationTip ? (
+            <p className="timeline__meta">{leg.busIdentificationTip}</p>
+          ) : null}
+        </div>
+      </li>
+    )
+  }
+
+  if (leg.type === 'transfer') {
+    return (
+      <li className="timeline__item">
+        <div className="timeline__rail">
+          <span className="timeline__dot timeline__dot--last-mile" aria-hidden="true" />
+        </div>
+        <div className="timeline__body">
+          <p className="timeline__title">
+            Walk between bus stops
+          </p>
+          <p className="timeline__meta">
+            {fromPlace?.displayName ?? 'Transfer stop'} to{' '}
+            {toPlace?.displayName ?? 'next bus stop'}
+            {leg.distanceKm != null ? ` · ${formatDistanceKm(leg.distanceKm)}` : ''}
+          </p>
+          {leg.instruction ? <p className="timeline__meta">{leg.instruction}</p> : null}
         </div>
       </li>
     )

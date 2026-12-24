@@ -1,105 +1,143 @@
-import {
-  fetchRouteStops,
-  searchRouteFares,
-} from './busBondhuApi.js'
+import { fetchJourneys } from './busBondhuApi.js'
+import { DEMO_MODE } from '../app/demoMode.js'
+import { demoJourneys, demoJourneysById } from '../data/demoJourneys.js'
 import { getPlaceById, loadPlaces } from './placeSearchService.js'
-import { sortJourneysByTransfers } from '../utils/journeyHelpers.js'
 
 const journeyCache = new Map()
-const routeStopsCache = new Map()
+const SESSION_CACHE_KEY = 'busbondhu.journeys'
+const CONFIDENCE_LEVELS = new Set([
+  'official',
+  'verified',
+  'reported',
+  'estimated',
+])
 
-function normalizeConfidence(label) {
-  if (!label) return null
-  return label.toLowerCase() === 'official' ? 'official' : 'reported'
+function normalizeConfidence(value) {
+  const confidence = String(value ?? '').toLowerCase()
+  return CONFIDENCE_LEVELS.has(confidence) ? confidence : 'estimated'
 }
 
-async function getRouteStops(routeId) {
-  if (!routeStopsCache.has(routeId)) {
-    const request = fetchRouteStops(routeId)
-      .then((stops) => {
-        routeStopsCache.set(routeId, stops)
-        return stops
-      })
-      .catch((error) => {
-        routeStopsCache.delete(routeId)
-        throw error
-      })
-    routeStopsCache.set(routeId, request)
-  }
-  return routeStopsCache.get(routeId)
-}
-
-function makeFare(result) {
-  if (result.fare_bdt == null) return null
+function normalizeFare(fare) {
+  if (!fare) return null
   return {
-    min: result.fare_bdt,
-    max: result.fare_bdt,
-    currency: 'BDT',
-    confidence: normalizeConfidence(result.confidence_label),
+    ...fare,
+    confidence: normalizeConfidence(fare.confidence),
+    currency: fare.currency || 'BDT',
   }
 }
 
-async function normalizeResult(result, originId, destinationId) {
-  const origin = getPlaceById(originId)
-  const destination = getPlaceById(destinationId)
-  const routeStops = await getRouteStops(result.route_id).catch(() => [])
-  const selectedStops = routeStops
-    .filter(
-      (stop) =>
-        stop.stop_sequence >= result.origin_sequence &&
-        stop.stop_sequence <= result.dest_sequence,
+function makeJourneyId(result, originId, destinationId, destinationCoordinates) {
+  const destinationKey = destinationId ?? destinationCoordinates.join(',')
+  const path = result.legs
+    .map(
+      (leg) =>
+        `${leg.route_id ?? leg.mode}-${leg.fromPlaceId}-${leg.toPlaceId}`,
     )
-    .sort((a, b) => a.stop_sequence - b.stop_sequence)
-  const geometry = selectedStops.map((stop) => [stop.latitude, stop.longitude])
-  const fare = makeFare(result)
-  const journeyId = `api-${result.route_id}-${originId}-${destinationId}`
-  const journey = {
+    .join('_')
+  return `api-${originId}-${destinationKey}-${path}`
+}
+
+function normalizeJourney(result, originId, destinationId, destinationCoordinates) {
+  const origin = getPlaceById(originId)
+  const apiDestination = result.destination
+  const destination = apiDestination
+    ? {
+        id: 'destination',
+        displayName: apiDestination.name_en,
+        nativeName: apiDestination.name_bn,
+        coordinates: [
+          Number(apiDestination.latitude),
+          Number(apiDestination.longitude),
+        ],
+      }
+    : getPlaceById(destinationId)
+  const journeyId = makeJourneyId(
+    result,
+    originId,
+    destinationId,
+    destinationCoordinates ?? [],
+  )
+  const legs = result.legs.map((leg, index) => ({
+    ...leg,
+    id: `${journeyId}-leg-${index + 1}`,
+    fromPlaceId: String(leg.fromPlaceId),
+    toPlaceId: String(leg.toPlaceId),
+    fare: normalizeFare(leg.fare),
+    estimatedFare: normalizeFare(leg.estimatedFare),
+  }))
+  return {
+    ...result,
     id: journeyId,
     originId: String(originId),
-    destinationId: String(destinationId),
-    title: `${result.bus_name_en}: ${origin?.displayName ?? 'Origin'} to ${destination?.displayName ?? 'destination'}`,
-    journeyType: 'direct',
-    totalDistanceKm: result.distance_km,
-    busDistanceKm: result.distance_km,
-    remainingDistanceKm: 0,
-    legs: [
-      {
-        id: `${journeyId}-bus`,
-        type: 'bus',
-        routeName: result.bus_name_en,
-        fromPlaceId: String(originId),
-        toPlaceId: String(destinationId),
-        distanceKm: result.distance_km,
-        geometry: geometry.length >= 2 ? geometry : [origin?.coordinates, destination?.coordinates].filter(Boolean),
-        fare,
-        instruction: `Board ${result.bus_name_en} at ${origin?.displayName ?? 'the origin'} and get off at ${destination?.displayName ?? 'the destination'}.`,
-      },
-    ],
-    totalFare: fare,
+    destinationId: destinationId == null ? 'destination' : String(destinationId),
+    destination,
+    title: `${legs.filter((leg) => leg.type === 'bus').map((leg) => leg.routeName).join(' → ')}: ${origin?.displayName ?? 'Origin'} to ${destination?.displayName ?? 'destination'}`,
+    legs,
+    totalFare: normalizeFare(result.totalFare),
     dataStatus: 'api',
-    disclaimer: 'Live route and fare data supplied by the BusBondhu API.',
   }
-  journeyCache.set(journeyId, journey)
-  return journey
 }
 
-export async function searchJourneys({ originId, destinationId, filter = 'all' } = {}) {
-  if (!originId || !destinationId || originId === destinationId) return []
+export async function searchJourneys({
+  originId,
+  destinationId,
+  destinationCoordinates,
+  preference = 'balanced',
+} = {}) {
+  if (
+    !originId ||
+    (destinationId == null && !destinationCoordinates) ||
+    (destinationId != null && String(originId) === String(destinationId))
+  ) {
+    return []
+  }
   await loadPlaces()
-  const results = await searchRouteFares(originId, destinationId)
-  const journeys = await Promise.all(
-    results.map((result) => normalizeResult(result, originId, destinationId)),
+  if (DEMO_MODE) {
+    const journeys = demoJourneys.filter(
+      (journey) =>
+        journey.originId === String(originId) &&
+        journey.destinationId === String(destinationId),
+    )
+    const fare = (journey) => journey.totalFare?.min ?? Number.MAX_SAFE_INTEGER
+    const transfers = (journey) =>
+      Math.max(0, journey.legs.filter((leg) => leg.type === 'bus').length - 1)
+    journeys.sort((left, right) => {
+      if (preference === 'cheapest') return fare(left) - fare(right)
+      if (preference === 'fewest_transfers') return transfers(left) - transfers(right)
+      return transfers(left) - transfers(right) || fare(left) - fare(right)
+    })
+    for (const journey of journeys) journeyCache.set(journey.id, journey)
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([...journeyCache.entries()]))
+    return journeys
+  }
+  const results = await fetchJourneys({
+    originStopId: originId,
+    destinationStopId: destinationId,
+    destinationCoordinates,
+    preference,
+  })
+  const journeys = results.map((result) =>
+    normalizeJourney(result, originId, destinationId, destinationCoordinates),
   )
-  return sortJourneysByTransfers(journeys)
+  for (const journey of journeys) {
+    journeyCache.set(journey.id, journey)
+  }
+  sessionStorage.setItem(
+    SESSION_CACHE_KEY,
+    JSON.stringify([...journeyCache.entries()]),
+  )
+  return journeys
 }
 
-export async function getJourneyById(journeyId) {
-  if (journeyCache.has(journeyId)) return journeyCache.get(journeyId)
-  const match = /^api-(\d+)-(.+)-(.+)$/.exec(journeyId)
-  if (!match) return null
-  const [, routeId, originId, destinationId] = match
-  await loadPlaces()
-  const results = await searchRouteFares(originId, destinationId)
-  const result = results.find((item) => String(item.route_id) === routeId)
-  return result ? normalizeResult(result, originId, destinationId) : null
+export function getJourneyById(journeyId) {
+  if (DEMO_MODE) return Promise.resolve(demoJourneysById[journeyId] ?? null)
+  if (journeyCache.has(journeyId)) return Promise.resolve(journeyCache.get(journeyId))
+  try {
+    const persisted = new Map(
+      JSON.parse(sessionStorage.getItem(SESSION_CACHE_KEY) || '[]'),
+    )
+    return Promise.resolve(persisted.get(journeyId) ?? null)
+  } catch (error) {
+    throw new Error('Saved journey data could not be read.', { cause: error })
+  }
 }

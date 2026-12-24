@@ -3,7 +3,7 @@ import { getPlaceById } from '../../services/placeSearchService.js'
 import JourneyLeg from './JourneyLeg.jsx'
 
 export default function JourneyTimeline({ journey }) {
-  const destination = getPlaceById(journey.destinationId)
+  const destination = journey.destination ?? getPlaceById(journey.destinationId)
   const legs = journey.legs ?? []
 
   return (
@@ -15,7 +15,7 @@ export default function JourneyTimeline({ journey }) {
 
         return (
           <Fragment key={leg.id}>
-            <JourneyLeg leg={leg} />
+            <JourneyLeg leg={leg} destinationPlace={destination} />
             {showTransferNote ? (
               <li className="timeline__item">
                 <div className="timeline__rail">

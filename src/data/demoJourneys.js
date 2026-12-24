@@ -201,6 +201,53 @@ export const demoJourneys = [
       'Illustrative route and fare data for frontend demonstration.',
   },
   {
+    id: 'journey-mirpur10-motijheel-direct',
+    originId: 'mirpur-10',
+    destinationId: 'motijheel',
+    title: 'Mirpur 10 to Motijheel',
+    journeyType: 'direct',
+    transfers: 0,
+    totalDistanceKm: 12.6,
+    busDistanceKm: 12.6,
+    remainingDistanceKm: 0,
+    legs: [
+      {
+        id: 'leg-m10-motijheel',
+        type: 'bus',
+        routeName: 'Sample Route M',
+        fromPlaceId: 'mirpur-10',
+        toPlaceId: 'motijheel',
+        distanceKm: 12.6,
+        geometry: [
+          [23.8067, 90.3686],
+          [23.7975, 90.3728],
+          [23.7572, 90.3899],
+          [23.7389, 90.3958],
+          [23.7248, 90.4117],
+          [23.733, 90.4172],
+        ],
+        fare: {
+          min: 31,
+          max: 45,
+          currency: 'BDT',
+          confidence: 'estimated',
+          note: 'Illustrative estimate; not verified.',
+        },
+        instruction:
+          'Board Sample Route M at Mirpur 10 and ride to Motijheel.',
+      },
+    ],
+    totalFare: {
+      min: 31,
+      max: 45,
+      currency: 'BDT',
+      confidence: 'estimated',
+    },
+    dataStatus: 'demo',
+    disclaimer:
+      'Illustrative route and fare data for frontend demonstration.',
+  },
+  {
     id: 'journey-farmgate-nsu-transfer',
     originId: 'farmgate',
     destinationId: 'nsu',

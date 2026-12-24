@@ -37,10 +37,11 @@ export default function AuthProvider({ children }) {
     return nextUser
   }
 
-  async function register(username, email, password) {
+  async function register(username, email, password, role) {
     setAuthError('')
-    await registerAccount(username, email, password)
-    return login(username, password)
+    const nextUser = await registerAccount(username, email, password, role)
+    setUser(nextUser)
+    return nextUser
   }
 
   function logout() {

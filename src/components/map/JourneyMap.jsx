@@ -70,7 +70,7 @@ function FitBounds({ positions }) {
 export default function JourneyMap({ journey }) {
   const placesById = Object.fromEntries(listPlaces().map((place) => [place.id, place]))
   const origin = getPlaceById(journey.originId)
-  const destination = getPlaceById(journey.destinationId)
+  const destination = journey.destination ?? getPlaceById(journey.destinationId)
   const geometryAvailable = hasGeometry(journey)
 
   const busLines = useMemo(
@@ -85,6 +85,14 @@ export default function JourneyMap({ journey }) {
     () =>
       (journey.legs ?? [])
         .filter((leg) => leg.type === 'last-mile' && leg.geometry?.length >= 2)
+        .map((leg) => ({ id: leg.id, positions: leg.geometry })),
+    [journey],
+  )
+
+  const transferLines = useMemo(
+    () =>
+      (journey.legs ?? [])
+        .filter((leg) => leg.type === 'transfer' && leg.geometry?.length >= 2)
         .map((leg) => ({ id: leg.id, positions: leg.geometry })),
     [journey],
   )
@@ -151,6 +159,19 @@ export default function JourneyMap({ journey }) {
           />
         ))}
 
+        {transferLines.map((line) => (
+          <Polyline
+            key={line.id}
+            positions={line.positions}
+            pathOptions={{
+              color: '#b45309',
+              weight: 4,
+              opacity: 0.9,
+              dashArray: '3 6',
+            }}
+          />
+        ))}
+
         {origin?.coordinates ? (
           <Marker position={origin.coordinates} icon={originIcon}>
             <Popup>Origin: {origin.displayName}</Popup>
@@ -181,7 +202,9 @@ export default function JourneyMap({ journey }) {
         className="field__hint"
         style={{ padding: '0.5rem 1rem 0.75rem', margin: 0 }}
       >
-        Route geometry is supplied by the BusBondhu API. Map tiles:{' '}
+        {journey.dataStatus === 'demo'
+          ? 'Illustrative route geometry. Map tiles: '
+          : 'Route geometry is supplied by the BusBondhu API. Map tiles: '}
         {mapConfig.attributionText}.
       </p>
     </section>

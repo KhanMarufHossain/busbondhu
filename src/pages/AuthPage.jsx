@@ -2,15 +2,19 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { BusFront, Eye, EyeOff, MapPin, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../app/useAuth.js'
+import { useLanguage } from '../app/useLanguage.js'
+import { DEMO_MODE } from '../app/demoMode.js'
 
 export default function AuthPage({ mode }) {
   const isRegister = mode === 'register'
+  const { t } = useLanguage()
   const { user, isLoading, authError, login, register } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [role, setRole] = useState('passenger')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -50,7 +54,7 @@ export default function AuthPage({ mode }) {
     setIsSubmitting(true)
     try {
       if (isRegister) {
-        await register(username.trim(), email.trim(), password)
+        await register(username.trim(), email.trim(), password, role)
       } else {
         await login(username.trim(), password)
       }
@@ -101,14 +105,19 @@ export default function AuthPage({ mode }) {
 
         <div className="auth-panel">
           <div className="auth-heading">
-            <p className="auth-kicker">{isRegister ? 'JOIN BUSBONDHU' : 'WELCOME BACK'}</p>
-            <h2>{isRegister ? 'Create your account' : 'Sign in to continue'}</h2>
-            <p>{isRegister ? 'Set up a profile to get started.' : 'Your next Dhaka journey is just ahead.'}</p>
+            {DEMO_MODE ? (
+              <p className="demo-banner" role="status">
+                Presentation demo: accounts are saved only in this browser.
+              </p>
+            ) : null}
+            <p className="auth-kicker">{t(isRegister ? 'join' : 'welcome')}</p>
+            <h2>{t(isRegister ? 'createAccount' : 'signInContinue')}</h2>
+            <p>{t(isRegister ? 'registerPrompt' : 'authPrompt')}</p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             <label className="auth-field" htmlFor="auth-username">
-              <span className="auth-field__label">Username</span>
+              <span className="auth-field__label">{t('username')}</span>
               <input
                 id="auth-username"
                 className="input auth-input"
@@ -117,14 +126,14 @@ export default function AuthPage({ mode }) {
                 autoCapitalize="none"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
-                placeholder="Your username"
+                placeholder={t('yourUsername')}
                 required
               />
             </label>
 
             {isRegister ? (
               <label className="auth-field" htmlFor="auth-email">
-                <span className="auth-field__label">Email</span>
+                <span className="auth-field__label">{t('email')}</span>
                 <input
                   id="auth-email"
                   className="input auth-input"
@@ -138,8 +147,23 @@ export default function AuthPage({ mode }) {
               </label>
             ) : null}
 
+            {isRegister && !DEMO_MODE ? (
+              <label className="auth-field" htmlFor="auth-role">
+                <span className="auth-field__label">{t('accountType')}</span>
+                <select
+                  id="auth-role"
+                  className="input auth-input"
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                >
+                  <option value="passenger">{t('passenger')}</option>
+                  <option value="contributor">{t('contributor')}</option>
+                </select>
+              </label>
+            ) : null}
+
             <label className="auth-field" htmlFor="auth-password">
-              <span className="auth-field__label">Password</span>
+              <span className="auth-field__label">{t('password')}</span>
               <span className="auth-password-wrap">
                 <input
                   id="auth-password"
@@ -148,15 +172,15 @@ export default function AuthPage({ mode }) {
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder={isRegister ? 'At least 8 characters' : 'Enter your password'}
+                  placeholder={isRegister ? t('passwordMinLength') : t('enterPassword')}
                   required
                 />
                 <button
                   type="button"
                   className="auth-password-toggle"
                   onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  title={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
+                  title={t(showPassword ? 'hidePassword' : 'showPassword')}
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
@@ -165,7 +189,7 @@ export default function AuthPage({ mode }) {
 
             {isRegister ? (
               <label className="auth-field" htmlFor="auth-confirm-password">
-                <span className="auth-field__label">Confirm password</span>
+                <span className="auth-field__label">{t('confirmPassword')}</span>
                 <input
                   id="auth-confirm-password"
                   className="input auth-input"
@@ -173,7 +197,7 @@ export default function AuthPage({ mode }) {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
-                  placeholder="Enter your password again"
+                  placeholder={t('confirmPasswordHint')}
                   required
                 />
               </label>
@@ -190,19 +214,19 @@ export default function AuthPage({ mode }) {
             >
               <span>
                 {isSubmitting
-                  ? 'Please wait...'
+                  ? t('pleaseWait')
                   : isRegister
-                    ? 'Create account'
-                    : 'Sign in'}
+                    ? t('createAccountButton')
+                    : t('signIn')}
               </span>
               <span aria-hidden="true">&#8594;</span>
             </button>
           </form>
 
           <p className="auth-switch">
-            {isRegister ? 'Already have an account?' : 'New to BusBondhu?'}{' '}
+            {t(isRegister ? 'existingAccount' : 'newAccount')}{' '}
             <Link to={isRegister ? '/login' : '/register'} state={location.state}>
-              {isRegister ? 'Sign in' : 'Create an account'}
+              {isRegister ? t('signIn') : t('createAccountButton')}
             </Link>
           </p>
 

@@ -1,4 +1,5 @@
 import PageContainer from '../components/layout/PageContainer.jsx'
+import { getApiRoot } from '../services/busBondhuApi.js'
 
 export default function AboutPage() {
   return (
@@ -17,6 +18,12 @@ export default function AboutPage() {
         <p>
           It is not a live bus tracker, ride-hailing app, or traffic prediction
           system.
+        </p>
+        <p>
+          Download public route data:{' '}
+          <a href={`${getApiRoot()}/export/routes.json`}>JSON</a>
+          {' · '}
+          <a href={`${getApiRoot()}/export/routes.csv`}>CSV</a>
         </p>
       </div>
     </PageContainer>

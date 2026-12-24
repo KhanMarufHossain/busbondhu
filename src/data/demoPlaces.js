@@ -31,6 +31,14 @@ export const demoPlaces = [
     coordinates: [23.777, 90.405],
   },
   {
+    id: 'motijheel',
+    displayName: 'Motijheel',
+    aliases: ['motijheel', 'motijheel shapla chattar', 'মতিঝিল', 'শাপলা চত্বর'],
+    area: 'Motijheel',
+    type: 'interchange',
+    coordinates: [23.733, 90.4172],
+  },
+  {
     id: 'kuril',
     displayName: 'Kuril',
     aliases: ['kuril', 'kuril flyover'],
